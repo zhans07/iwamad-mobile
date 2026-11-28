@@ -1,8 +1,16 @@
 
 import { useLocalSearchParams, Stack } from 'expo-router';
-import { StyleSheet, Text, View, Pressable } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  Pressable,
+  ScrollView,
+} from 'react-native';
+
 import { useEvents } from '../../src/hooks/useEvents';
 import HolidayNote from '../../src/components/HolidayNote';
+import ChatPanel from '../../src/components/ChatPanel';
 
 export default function EventDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,9 +35,11 @@ export default function EventDetailsScreen() {
     return (
       <View style={styles.container}>
         <Text style={styles.errorTitle}>Could not load events</Text>
+
         <Text style={styles.details}>
           {error instanceof Error ? error.message : 'Unknown error'}
         </Text>
+
         <Pressable style={styles.retryButton} onPress={() => refetch()}>
           <Text style={styles.retryText}>Try again</Text>
         </Pressable>
@@ -49,15 +59,28 @@ export default function EventDetailsScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       <Stack.Screen options={{ title: event.title }} />
 
       <Text style={styles.title}>{event.title}</Text>
+
       <Text style={styles.details}>Date: {event.date}</Text>
+
       <HolidayNote date={event.date} />
+
       <Text style={styles.details}>Place: {event.place}</Text>
+
       <Text style={styles.details}>Seats: {event.seats}</Text>
-    </View>
+
+      <ChatPanel
+        eventId={event.id}
+        eventTitle={event.title}
+      />
+    </ScrollView>
   );
 }
 
@@ -65,8 +88,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
+  },
+  content: {
     padding: 24,
-    justifyContent: 'center',
+    paddingBottom: 30,
   },
   title: {
     fontSize: 24,
