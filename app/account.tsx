@@ -1,10 +1,32 @@
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useAuth } from '../src/context/AuthContext';
 import { signOutUser } from '../src/lib/auth';
+import { decodeTokenPayload } from '../src/lib/jwt';
 
 export default function AccountScreen() {
   const { user, status } = useAuth();
+  const [tokenExpiresIn, setTokenExpiresIn] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setTokenExpiresIn(null);
+      return;
+    }
+
+    user.getIdToken()
+      .then((token) => {
+        const payload = decodeTokenPayload(token);
+        const minutes = Math.round(
+          (payload.exp * 1000 - Date.now()) / 60000
+        );
+        setTokenExpiresIn(minutes);
+      })
+      .catch((error) => {
+        console.error('Failed to read token:', error);
+      });
+  }, [user]);
 
   if (status === 'loading') {
     return (
@@ -21,6 +43,12 @@ export default function AccountScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.text}>Signed in as {user.email}</Text>
+
+      {tokenExpiresIn !== null && (
+        <Text style={styles.text}>
+          Token expires in {tokenExpiresIn} min
+        </Text>
+      )}
 
       <Pressable
         style={styles.button}

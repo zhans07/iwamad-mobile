@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import {
   Pressable,
@@ -7,6 +6,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { router } from 'expo-router';
+import { useAuth } from '../context/AuthContext';
 import { useChat } from '../hooks/useChat';
 import { sendMessage } from '../lib/chat';
 import { askNotificationPermission } from '../lib/notifications';
@@ -20,6 +21,7 @@ export default function ChatPanel({
   eventId,
   eventTitle,
 }: ChatPanelProps) {
+  const { user, status: authStatus } = useAuth();
   const { messages, status } = useChat(eventId, eventTitle);
   const [text, setText] = useState('');
 
@@ -46,32 +48,41 @@ export default function ChatPanel({
     <View style={styles.container}>
       <Text style={styles.heading}>Live chat</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Write a message"
-        value={text}
-        onChangeText={setText}
-        maxLength={200}
-      />
+      {authStatus === 'loading' ? (
+        <Text>Checking sign-in</Text>
+      ) : !user ? (
+        <Pressable
+          style={styles.button}
+          onPress={() => router.push('/login')}
+        >
+          <Text style={styles.buttonText}>Sign in to chat</Text>
+        </Pressable>
+      ) : (
+        <>
+          <TextInput
+            style={styles.input}
+            placeholder="Write a message"
+            value={text}
+            onChangeText={setText}
+            maxLength={200}
+          />
 
-      <Pressable
-        style={[
-          styles.button,
-          !text.trim() && styles.disabledButton,
-        ]}
-        onPress={handleSend}
-        disabled={!text.trim()}
-      >
-        <Text style={styles.buttonText}>Send</Text>
-      </Pressable>
-
-      {status === 'connecting' && (
-        <Text>Connecting</Text>
+          <Pressable
+            style={[
+              styles.button,
+              !text.trim() && styles.disabledButton,
+            ]}
+            onPress={handleSend}
+            disabled={!text.trim()}
+          >
+            <Text style={styles.buttonText}>Send</Text>
+          </Pressable>
+        </>
       )}
 
-      {status === 'error' && (
-        <Text>Chat unavailable</Text>
-      )}
+      {status === 'connecting' && <Text>Connecting</Text>}
+
+      {status === 'error' && <Text>Chat unavailable</Text>}
 
       {status === 'live' && messages.length === 0 && (
         <Text>No messages yet</Text>
