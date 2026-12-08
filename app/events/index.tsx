@@ -1,5 +1,6 @@
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import type { ListRenderItemInfo } from 'react-native';
 import {
   ActivityIndicator,
   FlatList,
@@ -11,9 +12,14 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import type { CampusEvent } from '../../src/data/events';
 import { useEvents } from '../../src/hooks/useEvents';
 import { useSavedIds } from '../../src/hooks/useSavedIds';
-import EventRow from '../../src/components/EventRow';
+import { EventRow } from '../../src/components/EventRow';
+
+function openEvent(id: number) {
+  router.push(`/events/${id}`);
+}
 
 export default function EventsScreen() {
   const [search, setSearch] = useState('');
@@ -30,6 +36,18 @@ export default function EventsScreen() {
 
   const filteredEvents = events.filter((event) =>
     event.title.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const renderEvent = useCallback(
+    ({ item }: ListRenderItemInfo<CampusEvent>) => (
+      <EventRow
+        event={item}
+        saved={savedIds.includes(item.id)}
+        onOpen={openEvent}
+        onToggleSaved={toggleSaved}
+      />
+    ),
+    [savedIds, toggleSaved]
   );
 
   if (isLoading) {
@@ -71,19 +89,7 @@ export default function EventsScreen() {
       <FlatList
         data={filteredEvents}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <EventRow
-            event={item}
-            saved={savedIds.includes(item.id)}
-            onPress={() =>
-              router.push({
-                pathname: '/events/[id]',
-                params: { id: String(item.id) },
-              })
-            }
-            onToggleSaved={() => toggleSaved(item.id)}
-          />
-        )}
+        renderItem={renderEvent}
         ListEmptyComponent={
           <Text style={styles.empty}>No events match</Text>
         }
