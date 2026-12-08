@@ -1,2 +1,9 @@
 node_modules
 .expo/
+
+.env
+.env.*
+!.env.example
+
+docs/
+dist/
